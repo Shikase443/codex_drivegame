@@ -2,6 +2,10 @@
 
 WebGL (`Three.js`) で作成した、`Virtua Racing` 風のローポリ・レースゲームの最小プロトタイプです。
 
+## Screenshot
+
+![Gameplay Screenshot](assets/readme-screenshot.png)
+
 ## Run
 
 ```bash
@@ -23,6 +27,9 @@ python3 -m http.server 5173
 
 ## Notes
 
+- F1風のプレイヤー車とAI車
+- スタート/ゴールゲート
+- ミニマップ / メーター / HUD
 - 追従カメラ
 - ループコース + ラップカウント
 - オフロード時の減速
