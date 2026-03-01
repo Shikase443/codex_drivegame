@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Virtua Style Racing - WebGL Prototype</title>
+    <style>
+      :root {
+        --bg-top: #7ab8ff;
+        --bg-bottom: #d9efff;
+        --hud-bg: rgba(8, 14, 24, 0.55);
+        --hud-border: rgba(255, 255, 255, 0.2);
+        --hud-text: #e7f0ff;
+        --hud-accent: #ffe066;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+        background: linear-gradient(var(--bg-top), var(--bg-bottom));
+      }
+
+      #app {
+        width: 100%;
+        height: 100%;
+      }
+
+      #hud {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        z-index: 5;
+        color: var(--hud-text);
+        background: var(--hud-bg);
+        border: 1px solid var(--hud-border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        backdrop-filter: blur(5px);
+        min-width: 220px;
+      }
+
+      #hud h1 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        letter-spacing: 0.06em;
+        color: var(--hud-accent);
+      }
+
+      #hud p {
+        margin: 3px 0;
+        font-size: 12px;
+      }
+
+      #hud .value {
+        font-weight: 700;
+      }
+
+      #hint {
+        position: fixed;
+        right: 14px;
+        bottom: 14px;
+        z-index: 5;
+        color: #10263f;
+        font-size: 12px;
+        background: rgba(255, 255, 255, 0.75);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+
+      #minimapWrap {
+        position: fixed;
+        top: 14px;
+        right: 14px;
+        z-index: 6;
+        width: 210px;
+        height: 210px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(8, 14, 24, 0.55);
+        backdrop-filter: blur(5px);
+        padding: 10px;
+        box-sizing: border-box;
+      }
+
+      #minimapTitle {
+        margin: 0 0 8px;
+        color: #ffe066;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+      }
+
+      #minimap {
+        width: 100%;
+        height: calc(100% - 20px);
+        border-radius: 10px;
+        background: rgba(10, 20, 34, 0.9);
+      }
+
+      #cluster {
+        position: fixed;
+        left: 50%;
+        bottom: 16px;
+        transform: translateX(-50%);
+        z-index: 7;
+        display: flex;
+        gap: 14px;
+      }
+
+      .gauge {
+        width: 164px;
+        height: 98px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 14px;
+        background: rgba(8, 14, 24, 0.68);
+        backdrop-filter: blur(4px);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .gauge .label {
+        position: absolute;
+        top: 8px;
+        left: 10px;
+        font-size: 11px;
+        color: #9cc4ff;
+      }
+
+      .gauge .needle {
+        position: absolute;
+        left: 50%;
+        bottom: 20px;
+        width: 3px;
+        height: 56px;
+        background: #ffe066;
+        transform-origin: 50% calc(100% - 2px);
+        transform: translateX(-50%) rotate(-100deg);
+        border-radius: 3px;
+      }
+
+      .gauge .pivot {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        transform: translateX(-50%);
+        background: #d8e7ff;
+      }
+
+      .gauge .value {
+        position: absolute;
+        right: 10px;
+        bottom: 8px;
+        font-size: 18px;
+        color: #ffffff;
+        font-weight: 700;
+      }
+
+      .gauge .gear {
+        position: absolute;
+        left: 50%;
+        top: 34px;
+        transform: translateX(-50%);
+        font-size: 36px;
+        line-height: 1;
+        color: rgba(231, 240, 255, 0.26);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      #raceOverlay {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #raceMessage {
+        font-size: clamp(36px, 8vw, 96px);
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        color: #f6fbff;
+        text-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        transform: translateY(6px) scale(0.96);
+        transition: opacity 0.15s ease, transform 0.15s ease;
+      }
+
+      #raceOverlay.show #raceMessage {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      #flash {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 19;
+        background: radial-gradient(circle at center, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0));
+        opacity: 0;
+        transition: opacity 0.18s ease;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="hud">
+      <h1>VIRTUA STYLE PROTOTYPE</h1>
+      <p>Time: <span class="value" id="time">90.0</span> s</p>
+      <p>Auto: <span class="value" id="auto">OFF</span></p>
+      <p>Speed: <span class="value" id="speed">0</span> km/h</p>
+      <p>Lap: <span class="value" id="lap">1</span></p>
+      <p>Progress: <span class="value" id="progress">0</span>%</p>
+    </div>
+    <div id="minimapWrap">
+      <p id="minimapTitle">COURSE MAP</p>
+      <canvas id="minimap" width="190" height="170"></canvas>
+    </div>
+    <div id="cluster">
+      <div class="gauge">
+        <div class="label">TACHO (x1000rpm)</div>
+        <div class="gear" id="gearVal">N</div>
+        <div class="needle" id="tachoNeedle"></div>
+        <div class="pivot"></div>
+        <div class="value" id="tachoVal">1.0</div>
+      </div>
+      <div class="gauge">
+        <div class="label">SPEED (km/h)</div>
+        <div class="needle" id="speedNeedle"></div>
+        <div class="pivot"></div>
+        <div class="value" id="speedVal">0</div>
+      </div>
+    </div>
+    <div id="flash"></div>
+    <div id="raceOverlay"><div id="raceMessage">3</div></div>
+    <div id="hint">↑/↓: accel/brake ・ ←/→: steer ・ P: auto pilot ・ R: reset</div>
+
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
