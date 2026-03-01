@@ -9,7 +9,8 @@ WebGL (`Three.js`) で作成した、`Virtua Racing` 風のローポリ・レー
 ## Run
 
 ```bash
-cd /Volumes/ExtendDisk/Projects/VirtuaDriving
+git clone git@github.com:Shikase443/codex_drivegame.git
+cd codex_drivegame
 python3 -m http.server 5173
 ```
 
